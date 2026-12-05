@@ -8,11 +8,12 @@
 #include <stdio.h>
 #include <string.h>
 #ifdef __SWITCH__
+#pragma push_macro("interface")
+#undef interface
 #include <switch.h>
+#pragma pop_macro("interface")
 #endif
-#ifdef _WIN32
-extern "C" __declspec(dllimport) unsigned int __stdcall GetDoubleClickTime(void);
-#endif
+
 
 namespace port
 {
