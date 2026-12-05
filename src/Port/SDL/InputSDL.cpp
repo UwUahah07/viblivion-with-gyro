@@ -622,7 +622,32 @@ namespace port
             akState.lX = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTX)), fDz);
             akState.lY = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTY)), fDz);
             akState.lRx = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTX)), fDz);
-            akState.lRy = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY)), fDz);
+            akState.lRy = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY)), fDz);#ifdef __SWITCH__
+            if (auiPad == 0)
+            {
+                float fGyroX = 0.0f, fGyroY = 0.0f;
+                if (ReadSwitchGyro(fGyroX, fGyroY))
+                {
+                    const float fNoise = 0.008f;
+                    const float fSens = 100.0f;   // для диапазона -100..100
+
+                    auto ApplyPadGyro = [&](SInt32& rlAxis, float fVal)
+                    {
+                        if (fabsf(fVal) <= fNoise)
+                            return;
+                        float fSign = fVal > 0.0f ? 1.0f : -1.0f;
+                        SInt32 iCur = rlAxis + (SInt32)((fabsf(fVal) - fNoise) * fSens * fSign);
+                        if (iCur > 100) iCur = 100;
+                        if (iCur < -100) iCur = -100;
+                        rlAxis = iCur;
+                    };
+
+                    ApplyPadGyro(akState.lRx, fGyroX);
+                    ApplyPadGyro(akState.lRy, -fGyroY);
+                }
+            }
+#endif
+
             akState.lZ = akState.lRx;
             akState.lRz = akState.lRy;
             // triggers past XInput's threshold (30 of 255)
