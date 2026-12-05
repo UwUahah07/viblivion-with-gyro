@@ -7,6 +7,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #ifdef _WIN32
 extern "C" __declspec(dllimport) unsigned int __stdcall GetDoubleClickTime(void);
 #endif
@@ -353,6 +356,47 @@ namespace port
         return aeButton;
     }
 
+#ifdef __SWITCH__
+    static HidSixAxisSensorHandle s_kGyroHandheld;
+    static HidSixAxisSensorHandle s_kGyroFullKey;
+    static HidSixAxisSensorHandle s_akGyroJoyDual[2];
+    static bool s_bGyroInit = false;
+
+    static void InitSwitchGyro()
+    {
+        if (s_bGyroInit)
+            return;
+        s_bGyroInit = true;
+        if (R_SUCCEEDED(hidGetSixAxisSensorHandles(&s_kGyroHandheld, 1, HidNpadIdType_Handheld, HidNpadStyleTag_NpadHandheld)))
+            hidStartSixAxisSensor(s_kGyroHandheld);
+        if (R_SUCCEEDED(hidGetSixAxisSensorHandles(&s_kGyroFullKey, 1, HidNpadIdType_No1, HidNpadStyleTag_NpadFullKey)))
+            hidStartSixAxisSensor(s_kGyroFullKey);
+        if (R_SUCCEEDED(hidGetSixAxisSensorHandles(s_akGyroJoyDual, 2, HidNpadIdType_No1, HidNpadStyleTag_NpadJoyDual)))
+        {
+            hidStartSixAxisSensor(s_akGyroJoyDual[0]);
+            hidStartSixAxisSensor(s_akGyroJoyDual[1]);
+        }
+    }
+
+    static bool ReadSwitchGyro(float& afOutX, float& afOutY)
+    {
+        InitSwitchGyro();
+        HidSixAxisSensorState kState;
+        const HidSixAxisSensorHandle akHandles[3] = { s_kGyroHandheld, s_kGyroFullKey, s_akGyroJoyDual[1] };
+        for (int i = 0; i < 3; ++i)
+        {
+            if (hidGetSixAxisSensorStates(akHandles[i], &kState, 1) > 0 &&
+                (kState.attributes & HidSixAxisSensorAttribute_IsConnected))
+            {
+                afOutX = -kState.angular_velocity.y;
+                afOutY = kState.angular_velocity.x;
+                return true;
+            }
+        }
+        return false;
+    }
+#endif
+
     bool InputPollXPad(UInt32 auiPad, XPadState& akState)
     {
         memset(&akState, 0, sizeof(akState));
@@ -384,6 +428,38 @@ namespace port
         akState.sThumbLY = ThumbY(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTY));
         akState.sThumbRX = SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTX);
         akState.sThumbRY = ThumbY(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY));
+
+#ifdef __SWITCH__
+        if (auiPad == 0)
+        {
+            float fGyroX = 0.0f, fGyroY = 0.0f;
+            if (ReadSwitchGyro(fGyroX, fGyroY))
+            {
+                const float fNoise = 0.008f;     // порог от дрожания
+                const float fSens = 28000.0f;    // чувствительность
+                const SInt32 iDeadzone = 8689;   // XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE
+
+                auto ApplyGyro = [&](SInt16& rsThumb, float fVal)
+                {
+                    if (fabsf(fVal) <= fNoise)
+                        return;
+                    float fSign = fVal > 0.0f ? 1.0f : -1.0f;
+                    float fDelta = (fabsf(fVal) - fNoise) * fSens * fSign;
+                    SInt32 iCur = rsThumb;
+                    if ((iCur < 0 ? -iCur : iCur) <= iDeadzone && fDelta != 0.0f)
+                        iCur = (fDelta > 0.0f ? iDeadzone : -iDeadzone);
+                    iCur += (SInt32)fDelta;
+                    if (iCur > 32767) iCur = 32767;
+                    if (iCur < -32767) iCur = -32767;
+                    rsThumb = (SInt16)iCur;
+                };
+
+                ApplyGyro(akState.sThumbRX, fGyroX);
+                ApplyGyro(akState.sThumbRY, fGyroY);
+            }
+        }
+#endif
+
         return true;
     }
 
