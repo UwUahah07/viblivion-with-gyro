@@ -429,7 +429,6 @@ namespace port
         akState.sThumbLY = ThumbY(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTY));
         akState.sThumbRX = SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTX);
         akState.sThumbRY = ThumbY(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY));
-
 #ifdef __SWITCH__
         if (auiPad == 0)
         {
