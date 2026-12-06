@@ -621,7 +621,8 @@ namespace port
             akState.lX = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTX)), fDz);
             akState.lY = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_LEFTY)), fDz);
             akState.lRx = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTX)), fDz);
-            akState.lRy = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY)), fDz);#ifdef __SWITCH__
+            akState.lRy = Axis(Unit(SDL_GameControllerGetAxis(pPad, SDL_CONTROLLER_AXIS_RIGHTY)), fDz);
+            #ifdef __SWITCH__
             if (auiPad == 0)
             {
                 float fGyroX = 0.0f, fGyroY = 0.0f;
